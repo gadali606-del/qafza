@@ -498,10 +498,17 @@ section('online leaderboard (network, mock fetch)');
       appendChild() {}
     });
     const appended = [];
+    let appendMode = 'load'; // 'load' | 'error' (SDK blocked / offline)
     globalThis.document = {
       getElementById: () => null,
       createElement: () => { const el = elStub(); return el; },
-      head: { appendChild: (el) => { appended.push(el); setTimeout(() => { if (el.onload) el.onload(); }, 0); } },
+      head: { appendChild: (el) => {
+        appended.push(el);
+        setTimeout(() => {
+          if (appendMode === 'error') { if (el.onerror) el.onerror(); }
+          else if (el.onload) el.onload();
+        }, 0);
+      } },
       body: { appendChild() {} },
       documentElement: { appendChild() {} }
     };
@@ -514,41 +521,73 @@ section('online leaderboard (network, mock fetch)');
     eq(calledSync, true, 'interstitial callback fires even when ads off');
     eq(appended.length, 0, 'no SDK script loaded with ads off');
 
+    globalThis.QAdsConfig = { provider: 'gamemonetize', gameId: '', placeholderMs: 5 };
     let rewardPlaceholder = null;
     await new Promise((resolve) => { Ads.showRewarded((v) => { rewardPlaceholder = v; resolve(); }); });
     eq(rewardPlaceholder, true, 'placeholder rewarded still works with ads off');
     eq(appended.length, 0, 'placeholder makes no network request');
+    delete globalThis.QAdsConfig;
 
-    globalThis.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'GAME_123' };
+    // --- GameMonetize: sdk present ---
+    globalThis.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'GAME_123', placeholderMs: 5 };
     Ads._reset();
     eq(Ads.isLive(), true, 'gamemonetize with id is live');
     eq(Ads.sdkUrlFor('gamemonetize'), C.AD_SDKS.gamemonetize, 'sdk url from config');
     eq(Ads.providerReady(), false, 'not ready before sdk exists');
-    globalThis.sdk = { showRewarded: () => Promise.resolve({ rewarded: true }), showAd: () => Promise.resolve() };
+
+    let muted = null, pausedHook = 0, resumedHook = 0;
+    globalThis.QAudio = { setAdMuted: (v) => { muted = v; } };
+    globalThis.__qAdsOnPause = () => { pausedHook++; };
+    globalThis.__qAdsOnResume = () => { resumedHook++; };
+    let preloadOk = null;
+    await new Promise((resolve) => { Ads.preload((v) => { preloadOk = v; resolve(); }); });
+    eq(preloadOk, true, 'preload resolves loaded');
+    eq(appended.length, 1, 'sdk script injected once');
+    eq(appended[0].src, C.AD_SDKS.gamemonetize, 'gamemonetize sdk src');
+    eq(appended[0].id, 'gamemonetize-sdk', 'gamemonetize script id per docs');
+    eq(globalThis.SDK_OPTIONS.gameId, 'GAME_123', 'SDK_OPTIONS game id set');
+    ok(typeof globalThis.SDK_OPTIONS.onEvent === 'function', 'SDK_OPTIONS onEvent set');
+    eq(Ads.rewardedReady(), false, 'rewarded not ready before global sdk appears');
+
+    let bannerCalls = 0;
+    globalThis.sdk = {
+      showRewarded: () => Promise.resolve({ rewarded: true, reason: 'completed' }),
+      rewardedReady: () => true,
+      showBanner: () => { bannerCalls++; }
+    };
     eq(Ads.providerReady(), true, 'ready with sdk present');
+    eq(Ads.rewardedReady(), true, 'rewardedReady reflects sdk.rewardedReady()');
+
+    globalThis.SDK_OPTIONS.onEvent({ name: 'SDK_READY' });
+    globalThis.SDK_OPTIONS.onEvent({ name: 'SDK_GAME_PAUSE' });
+    eq(muted, true, 'ad pause mutes audio');
+    eq(pausedHook, 1, 'ad pause calls game pause hook');
+    eq(Ads.adPlaying(), true, 'adPlaying true during ad');
+    globalThis.SDK_OPTIONS.onEvent({ name: 'SDK_GAME_START' });
+    eq(muted, false, 'ad end unmutes audio');
+    eq(resumedHook, 1, 'ad end calls resume hook');
+    eq(Ads.adPlaying(), false, 'adPlaying false after ad');
+
     let got = null;
     await new Promise((resolve) => { Ads.showRewarded((v) => { got = v; resolve(); }); });
     eq(got, true, 'gamemonetize rewarded granted');
-    eq(appended.length, 1, 'sdk script injected once');
-    eq(appended[0].src, C.AD_SDKS.gamemonetize, 'gamemonetize sdk src');
-    eq(globalThis.SDK_OPTIONS.gameId, 'GAME_123', 'SDK_OPTIONS game id set');
+    eq(appended.length, 1, 'preloaded sdk not injected again');
     globalThis.sdk.showRewarded = () => Promise.resolve({ rewarded: false, reason: 'skipped' });
     Ads._reset();
     await new Promise((resolve) => { Ads.showRewarded((v) => { got = v; resolve(); }); });
     eq(got, false, 'gamemonetize skipped gives no reward');
 
-    // interstitial throttling
-    globalThis.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'GAME_123', interstitial: true, interstitialEveryRuns: 2, minGapSeconds: 180 };
+    // interstitial throttling (uses sdk.showBanner at game over)
+    globalThis.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'GAME_123', interstitial: true, interstitialEveryRuns: 2, minGapSeconds: 180, placeholderMs: 5 };
     Ads._reset();
-    let interCalls = 0;
-    globalThis.sdk.showAd = () => { interCalls++; return Promise.resolve(); };
+    bannerCalls = 0;
     let r1 = null;
     await new Promise((resolve) => { Ads.maybeInterstitial((v) => { r1 = v; resolve(); }, 10000); });
     eq(r1, false, 'first run: no interstitial yet');
     let r2 = null;
     await new Promise((resolve) => { Ads.maybeInterstitial((v) => { r2 = v; resolve(); }, 20000); });
     eq(r2, true, 'second run: interstitial shown');
-    eq(interCalls, 1, 'interstitial called once');
+    eq(bannerCalls, 1, 'interstitial calls sdk.showBanner once');
     let r3 = null;
     await new Promise((resolve) => { Ads.maybeInterstitial((v) => { r3 = v; resolve(); }, 30000); });
     eq(r3, false, 'gap respected after interstitial');
@@ -558,9 +597,30 @@ section('online leaderboard (network, mock fetch)');
     let r5 = null;
     await new Promise((resolve) => { Ads.maybeInterstitial((v) => { r5 = v; resolve(); }, 250000); });
     eq(r5, true, 'interstitial shows again after gap and runs');
+    eq(bannerCalls, 2, 'showBanner called again after gap');
+
+    // --- GameMonetize blocked / offline: graceful fallback ---
+    delete globalThis.sdk;
+    appendMode = 'error';
+    globalThis.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'GAME_BLOCKED', interstitial: true, interstitialEveryRuns: 1, minGapSeconds: 0, placeholderMs: 5 };
+    Ads._reset();
+    const beforeBlocked = appended.length;
+    eq(Ads.providerReady(), false, 'blocked sdk not ready');
+    let blockedReward = null;
+    await new Promise((resolve) => { Ads.showRewarded((v) => { blockedReward = v; resolve(); }); });
+    eq(blockedReward, true, 'blocked sdk falls back to local placeholder');
+    eq(appended.length, beforeBlocked + 1, 'blocked sdk script attempted once');
+    let blockedReward2 = null;
+    await new Promise((resolve) => { Ads.showRewarded((v) => { blockedReward2 = v; resolve(); }); });
+    eq(blockedReward2, true, 'blocked fallback keeps working');
+    eq(appended.length, beforeBlocked + 1, 'blocked sdk not re-injected on every tap');
+    let blockedInter = null;
+    await new Promise((resolve) => { Ads.maybeInterstitial((v) => { blockedInter = v; resolve(); }, 5000); });
+    eq(blockedInter, false, 'blocked sdk skips interstitial');
+    appendMode = 'load';
 
     // playgama branch
-    globalThis.QAdsConfig = { enabled: true, provider: 'playgama', gameId: 'PG' };
+    globalThis.QAdsConfig = { enabled: true, provider: 'playgama', gameId: 'PG', placeholderMs: 5 };
     Ads._reset();
     globalThis.__qAdsBridgeInit = false;
     globalThis.bridge = {
@@ -576,7 +636,7 @@ section('online leaderboard (network, mock fetch)');
     ok(appended.some(a => a.src === C.AD_SDKS.playgama), 'playgama sdk src used');
 
     // gamedistribution branch
-    globalThis.QAdsConfig = { enabled: true, provider: 'gamedistribution', gameId: 'GD_1' };
+    globalThis.QAdsConfig = { enabled: true, provider: 'gamedistribution', gameId: 'GD_1', placeholderMs: 5 };
     Ads._reset();
     globalThis.gdsdk = {
       showAd: (type) => {
@@ -589,6 +649,8 @@ section('online leaderboard (network, mock fetch)');
     await new Promise((resolve) => { Ads.showRewarded((v) => { got = v; resolve(); }); });
     eq(got, true, 'gamedistribution rewarded granted via event');
     eq(globalThis.GD_OPTIONS.gameId, 'GD_1', 'GD_OPTIONS game id set');
+    delete globalThis.QAudio; delete globalThis.__qAdsOnPause; delete globalThis.__qAdsOnResume;
+    delete globalThis.sdk; delete globalThis.SDK_OPTIONS; delete globalThis.bridge; delete globalThis.gdsdk; delete globalThis.GD_OPTIONS;
     delete globalThis.QAdsConfig;
     Ads._reset();
   }

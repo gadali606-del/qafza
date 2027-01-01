@@ -27,7 +27,7 @@
 - رسم متجهي كامل (شخصيات، عقبات، 12 خلفية، شفق قطبي وبركان) بلا صور نقطية — الأصول الوحيدة: أيقونة PNG و QR PNG وفافيكون SVG.
 - حفظ محلي بإصدار `v: 1` مع تنقية للبيانات التالفة/السالبة (`storage.js`)، ويشمل سجل «تحدي 60 ثانية».
 - لوحة صدارة مشتركة اختيارية بطبقة شبكة آمنة: تنقية، دمج، حد معدّل، كاش، رجوع محلي عند الفشل (`online.js` + `docs/LEADERBOARD.md`).
-- إعلانات خلف راية واحدة مطفأة افتراضياً: مكافئ «ضاعف ×2» + بيني عند نهاية الجولة (GameMonetize / Playgama / GameDistribution) — `docs/ADS-AND-PORTALS.md`.
+- إعلانات خلف راية واحدة `window.QAdsConfig`: مفعّلة على GameMonetize (SDK الرسمي `sdk.js`): مكافئ «ضاعف ×2» عبر `sdk.showRewarded()` + بيني عند نهاية الجولة عبر `sdk.showBanner()`، مع رجوع آمن للبديل المحلي عند حجب الشبكة — `docs/ADS-AND-PORTALS.md`.
 - PWA: `manifest.webmanifest` + `sw.js` (تخزين مؤقت لكل الملفات + تحديث في الخلفية + offline fallback).
 
 ## البنية
@@ -36,7 +36,7 @@
 game/
 ├── index.html                 الشاشات: الرئيسية، العوالم، المهام، المتجر، الترتيب، الإعدادات + HUD
 ├── manifest.webmanifest       PWA (عربي، RTL، standalone، أيقونة 512 قابلة للقص maskable)
-├── sw.js                      Service Worker (CACHE VERSION: qafza-v1.1.0)
+├── sw.js                      Service Worker (CACHE VERSION: qafza-v1.2.0)
 ├── css/style.css              كل التنسيقات (متغيرات فاتح/داكن، RTL، استجابة كاملة)
 ├── assets/
 │   ├── icon-512.png           أيقونة التطبيق + أيقونة المتاجر (thumbnail 512)

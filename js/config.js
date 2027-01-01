@@ -127,7 +127,7 @@
       { id: 'banafsaj', name: 'بنفسج', cost: 650, body: '#9b6bff', body2: '#6a3bd6', belly: '#f0e6ff', cheek: '#ff9ecb', acc: 'glasses', desc: 'ذكي وحكيم' },
       { id: 'mawj', name: 'موج', cost: 900, body: '#1ec8c8', body2: '#0e8f96', belly: '#e0ffff', cheek: '#ffa6c1', acc: 'fin', desc: 'يجري مع الموج' },
       { id: 'dhahab', name: 'ذهب', cost: 1300, body: '#ffd23f', body2: '#c99700', belly: '#fff6cc', cheek: '#ff9f6e', acc: 'crown', desc: 'للملوك فقط' },
-      { id: 'hill', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' },
+      { id: 'hilm', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' },
       { id: 'fajr', name: 'فجر', cost: 2300, body: '#ff7e6b', body2: '#e0447a', belly: '#fff0e6', cheek: '#ffb199', acc: 'rays', desc: 'أشعة أول النهار' },
       { id: 'saqr', name: 'صقر', cost: 2800, body: '#d99a4e', body2: '#9c6427', belly: '#ffe9c7', cheek: '#ff9f7a', acc: 'beak', desc: 'عالٍ لا يخاف' },
       { id: 'zabi', name: 'ظبي', cost: 3400, body: '#c8a27a', body2: '#8a6a44', belly: '#fff4e0', cheek: '#ff9eb5', acc: 'antlers', desc: 'رشيق وسريع' },

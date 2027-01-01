@@ -117,7 +117,7 @@ if (listMatch) {
   }
   ok(/qafza-v\d+\.\d+\.\d+/.test(sw), 'sw version tag');
   const cfgVersion = (/VERSION:\s*'([0-9.]+)'/.exec(read('js/config.js')) || [])[1];
-  ok(cfgVersion === '1.1.0', 'config version bumped to 1.1.0');
+  ok(cfgVersion === '1.2.0', 'config version bumped to 1.2.0');
   ok(sw.includes("'qafza-v" + cfgVersion + "'"), 'sw VERSION matches config VERSION');
   ok(html.includes('v' + cfgVersion), 'index.html shows matching version');
 }

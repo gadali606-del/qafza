@@ -262,7 +262,7 @@
       try {
         // Official GameMonetize interstitial slot: showBanner() at a natural break (game over).
         if (typeof root.sdk.showBanner === 'function') { root.sdk.showBanner(); finish(true); }
-        else if (typeof root.sdk,showAd === 'function') { Promise.resolve(root.sdk.showAd()).then(function () { finish(true); }).catch(function () { finish(false); }); }
+        else if (typeof root.sdk.showAd === 'function') { Promise.resolve(root.sdk.showAd()).then(function () { finish(true); }).catch(function () { finish(false); }); }
         else finish(false);
       } catch (e) { finish(false); }
       return;

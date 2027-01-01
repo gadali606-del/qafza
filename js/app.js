@@ -55,6 +55,17 @@
     applyTheme();
     Audio.setEnabled(save.settings.sound);
 
+    // Pause/resume around a video ad (GameMonetize SDK_GAME_PAUSE / SDK_GAME_START); sound is muted by ads.js.
+    window.__qAdsOnPause = function () {
+      if (Game.state === 'playing') Game.pause();
+    };
+    window.__qAdsOnResume = function () {
+      if (Game.state === 'paused' && screenState.name === 'play') {
+        Game.resume();
+      }
+    };
+    if (Ads && typeof Ads.preload === 'function') Ads.preload();
+
     qrImg = new Image();
     qrImg.src = 'assets/qr.png';
 
@@ -1059,11 +1070,12 @@
   function openPrivacy() {
     var html = '' +
       '<h3>🔒 الخصوصية</h3>' +
-      '<p class="modal-sub">قفزة لا تجمع أي بيانات شخصية: لا حسابات، لا تتبّع، لا إعلانات طالما بقيت مطفأة، ولا أذونات خاصة.</p>' +
+      '<p class="modal-sub">قفزة لا تجمع أي بيانات شخصية: لا حسابات، لا تتبّع، ولا أذونات خاصة.</p>' +
       '<ul class="howto-list">' +
         '<li><b>📱</b><span>كل تقدّمك (الاسم، النقاط، المشتريات) محفوظ في متصفحك فقط.</span></li>' +
         '<li><b>🌍</b><span>عند وجود اتصال فقط يُرسل اسمك المستعار ورقمك ووقت الجولة إلى لوحة الصدارة المشتركة — بلا أي معرّف شخصي.</span></li>' +
-        '<li><b>🎬</b><span>إن فعّل صاحب الموقع إعلانات الشبكات، قد تستعمل الشبكة معرّفات جهازها وفق سياساتها؛ وعند إطفائها لا يُحمَّل أي سكربت خارجي.</span></li>' +
+        '<li><b>🎬</b><span>الإعلانات تُعرض عبر شبكة GameMonetize: إعلان مكافئ اختياري فقط عند ضغطك على «ضاعف ×2»، وإعلان بيني عند نهاية الجولة. لا إعلان قبل أول تفاعل ولا أثناء اللعب، ولا تُعرض إعلانات إن تعذّر تحميل الشبكة (تعمل اللعبة كاملة بلا إنترنت).</span></li>' +
+        '<li><b>🛡️</b><span>شبكة الإعلان قد تستعمل معرّفات جهازها وفق سياسة الخصوصية الخاصة بها؛ نحن لا نرسل لها اسمك ولا بياناتك.</span></li>' +
       '</ul>' +
       '<div class="modal-actions"><button class="btn btn-primary btn-full" data-action="close-modal">تمام</button></div>';
     openModal(html, { dismissible: true });
