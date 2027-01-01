@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2a1a6b">
-  <meta name="description" content="قفزة — لعبة قفز لا نهائية عربية: اقفز، اجمع العملات، تجنّب العقبات، وتحدَّ أفضل رقم لك. مجانية وتعمل دون إنترنت.">
+  <meta name="description" content="قفزة — لعبة قفز لا نهائية عربية: اقفز، اجمع العملات، تجنّب العقبات، وتحدَّ أفضل رقم لك. 12 عالماً، تحدي 60 ثانية، 14 شخصية، وترتيب عالمي. مجانية وتعمل دون إنترنت.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -53,6 +53,7 @@
       </div>
       <div class="home-menu">
         <button class="btn btn-primary btn-xl" id="btn-play" data-action="play-endless">▶ العب الآن</button>
+        <button class="btn btn-violet btn-full" id="btn-timed" data-action="play-timed">⏱️ تحدي 60 ثانية<small>أفضل رقم: <b id="home-timed">0</b></small></button>
         <div class="grid-2">
           <button class="btn btn-card" data-action="open-worlds">🗺️ العوالم<small id="home-worlds">1/10</small></button>
           <button class="btn btn-card" data-action="open-missions">🎯 المهام<small id="home-missions">0/3</small></button>
@@ -69,7 +70,7 @@
         <h2 class="screen-title">العوالم</h2>
         <div class="coin-pill">🪙 <b data-bind="coins">0</b></div>
       </header>
-      <p class="screen-sub">عشرة عوالم، كل عالم هدفه أقصر وأسرع. أكمل الهدف لتفتح التالي.</p>
+      <p class="screen-sub">اثنا عشر عالماً، كل عالم هدفه أقصر وأسرع. أكمل الهدف لتفتح التالي.</p>
       <div id="worlds-grid" class="worlds-grid"></div>
     </section>
 
@@ -107,6 +108,10 @@
       <div id="ranks-hint" class="rank-hint"></div>
       <h3 class="section-title">ترتيب اليوم</h3>
       <div id="ranks-list" class="ranks-list"></div>
+      <h3 class="section-title">🌍 أفضل اللاعبين</h3>
+      <div id="online-status" class="empty-note"></div>
+      <div id="online-list" class="ranks-list"></div>
+      <button class="btn btn-ghost btn-sm" data-action="refresh-online">🔄 تحديث الترتيب العالمي</button>
       <h3 class="section-title">أفضل نتائجك</h3>
       <div id="alltime-list" class="ranks-list"></div>
     </section>
@@ -115,7 +120,7 @@
       <header class="topbar">
         <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
         <h2 class="screen-title">الإعدادات</h2>
-        <span class="version">v1.0.0</span>
+        <span class="version">v1.1.0</span>
       </header>
       <div class="settings-list">
         <div class="setting-row">
@@ -135,6 +140,7 @@
           </div>
         </div>
         <button class="btn btn-ghost" data-action="open-howto">❓ كيف تلعب</button>
+        <button class="btn btn-ghost" data-action="open-privacy">🔒 الخصوصية</button>
         <button class="btn btn-danger" data-action="reset-save">🗑️ مسح كل التقدم</button>
       </div>
     </section>
@@ -144,6 +150,11 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 
+<!-- إعدادات الإعلانات — للإطفاء اتركها كما هي. للتفعيل املأ القيم ثم أزل التعليق (docs/ADS-AND-PORTALS.md)
+<script>
+window.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'YOUR_GAME_ID', interstitial: true };
+</script>
+-->
 <script src="js/config.js"></script>
 <script src="js/rng.js"></script>
 <script src="js/storage.js"></script>
@@ -151,6 +162,8 @@
 <script src="js/missions.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/leaderboard.js"></script>
+<script src="js/online-config.js"></script>
+<script src="js/online.js"></script>
 <script src="js/state.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
