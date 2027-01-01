@@ -24,15 +24,19 @@
     opts = opts || {};
     var viewW = opts.viewW || 360;
     var viewH = opts.viewH || 640;
-    var mode = opts.mode === 'world' ? 'world' : 'endless';
+    var mode = opts.mode === 'world' ? 'world' : (opts.mode === 'timed' ? 'timed' : 'endless');
     var worldIdx = clamp(Math.floor(opts.worldIdx || 0), 0, C.WORLDS.length - 1);
     var seed = (opts.seed == null ? Date.now() : opts.seed) >>> 0;
     var gy = groundFor(viewH);
+    var timeLimit = mode === 'timed' ? T.TIMED_SECONDS : 0;
     var run = {
       mode: mode,
       worldIdx: worldIdx,
       goal: mode === 'world' ? C.WORLDS[worldIdx].goal : 0,
       goalReached: false,
+      timeLimit: timeLimit,
+      timeLeft: timeLimit,
+      timeUp: false,
       dead: false,
       ended: false,
       seed: seed,
@@ -160,6 +164,9 @@
     if (dt <= 0) return run;
 
     run.t += dt;
+    if (run.mode === 'timed') {
+      run.timeLeft = Math.max(0, run.timeLimit - run.t);
+    }
     run.speed = speedAt(run.t);
     var dx = run.speed * dt;
     run.dist += dx;
@@ -231,6 +238,16 @@
     if (run.mode === 'world' && !run.goalReached && run.score >= run.goal) {
       run.goalReached = true;
       emit(run, 'goal');
+    }
+
+    // timed mode: the clock ends the run cleanly (not a death)
+    if (run.mode === 'timed' && run.t >= run.timeLimit) {
+      run.t = run.timeLimit;
+      run.timeLeft = 0;
+      run.timeUp = true;
+      run.ended = true;
+      emit(run, 'timeup');
+      return run;
     }
 
     // collisions
