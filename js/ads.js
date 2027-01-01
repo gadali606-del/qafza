@@ -1,16 +1,68 @@
-/* قفزة — rewarded ad placeholder.
+/* قفزة — ad slots behind a flag.
  *
- * A clean hook for Monetag / GameMonetize / Playgama later:
- *   1) add the network SDK <script> in index.html (see docs/ADS-AND-PORTALS.md)
- *   2) set window.QAdsConfig = { provider: 'gamemonetize' | 'playgama' | 'monetag' }
- *   3) implement the provider branch inside QAds.showRewarded below.
- * Until then, the placeholder shows a short "ad space" overlay and rewards the player.
+ * Everything is off by default: no network, no third-party script, game fully playable.
+ * To turn real ads on, set window.QAdsConfig BEFORE this file loads (see index.html + docs/ADS-AND-PORTALS.md):
+ *
+ *   window.QAdsConfig = {
+ *     enabled: true,
+ *     provider: 'gamemonetize' | 'playgama' | 'gamedistribution',
+ *     gameId: 'YOUR_GAME_ID',
+ *     interstitial: true,          // optional interstitial on game over (off by default)
+ *     interstitialEveryRuns: 3,    // optional, default 3
+ *     minGapSeconds: 180           // optional, default 180s between interstitials
+ *   };
+ *
+ * The matching SDK script is injected only when enabled + provider + gameId are all set.
+ * With no network configured, the rewarded "double coins" button keeps a local placeholder
+ * (no request is made) so the game behaves the same offline.
  */
 (function (root) {
   'use strict';
-
+  var C = root.QConfig || (typeof require === 'function' ? require('./config.js') : null);
   var PLACEHOLDER_MS = 1400;
+  var REWARD_TIMEOUT_MS = 90000;
+  var INTERSTITIAL_TIMEOUT_MS = 45000;
 
+  var state = {
+    loadingCbs: null,
+    sdkLoadedFor: '',
+    rewardedFlag: false,
+    interstitialRuns: 0,
+    lastInterstitialAt: 0,
+    lastRewardedResult: null
+  };
+
+  function cfg() {
+    var c = root.QAdsConfig || {};
+    var every = parseInt(c.interstitialEveryRuns, 10);
+    var gap = parseFloat(c.minGapSeconds);
+    return {
+      enabled: c.enabled === true,
+      provider: typeof c.provider === 'string' ? c.provider : '',
+      gameId: c.gameId ? String(c.gameId) : (c.siteId ? String(c.siteId) : (c.appId ? String(c.appId) : '')),
+      interstitial: c.interstitial === true,
+      every: (isFinite(every) && every > 0) ? Math.floor(every) : 3,
+      minGapMs: (isFinite(gap) && gap >= 0) ? gap * 1000 : 180000
+    };
+  }
+  function sdkUrlFor(provider) {
+    var map = (C && C.AD_SDKS) || {};
+    return map[provider] || '';
+  }
+  function isLive() {
+    var c = cfg();
+    return !!(c.enabled && c.provider && c.gameId && sdkUrlFor(c.provider));
+  }
+  function providerReady() {
+    var c = cfg();
+    if (!c.enabled) return false;
+    if (c.provider === 'gamemonetize') return !!(root.sdk && typeof root.sdk.showRewarded === 'function');
+    if (c.provider === 'playgama') return !!(root.bridge && root.bridge.advertisement);
+    if (c.provider === 'gamedistribution') return !!(root.gdsdk && typeof root.gdsdk.showAd === 'function');
+    return false;
+  }
+
+  /* ---------- placeholder (no network) ---------- */
   function overlay() {
     if (typeof document === 'undefined') return null;
     var el = document.getElementById('ad-overlay');
@@ -19,11 +71,10 @@
       el.id = 'ad-overlay';
       el.className = 'ad-overlay hidden';
       el.innerHTML = '<div class="ad-box"><div class="ad-spinner"></div><b>مساحة إعلان مكافأة</b><small>نسخة تجريبية — سيُستبدل بإعلان حقيقي لاحقاً</small></div>';
-      document.body.appendChild(el);
+      if (document.body) document.body.appendChild(el);
     }
     return el;
   }
-
   function showPlaceholder(done) {
     var el = overlay();
     if (!el) { done(true); return; }
@@ -32,41 +83,204 @@
     var finish = function () {
       if (finished) return;
       finished = true;
-      el.classList.add('hidden');
+      if (el.classList) el.classList.add('hidden');
       done(true);
     };
     setTimeout(finish, PLACEHOLDER_MS);
   }
 
-  var QAds = {
-    provider: null,
-    available: function () { return true; },
+  /* ---------- SDK loading (only when enabled + provider + gameId) ---------- */
+  function onSdkEvent(ev) {
+    var name = ev && ev.name;
+    if (name === 'SDK_REWARDED_WATCH_COMPLETE' || name === 'SDK_REWARDED_GRANTED') state.rewardedFlag = true;
+    if (name === 'SDK_REWARDED_SKIPPED') state.rewardedFlag = false;
+  }
+  function ensureSdk(cb) {
+    var c = cfg();
+    if (!isLive()) { cb(false); return; }
+    if (state.sdkLoadedFor === c.provider) { cb(true); return; }
+    if (typeof document === 'undefined' || !document.createElement) { cb(false); return; }
+    if (state.loadingCbs) { state.loadingCbs.push(cb); return; }
+    state.loadingCbs = [cb];
 
-    /* cb(ok:boolean) — called once */
-    showRewarded: function (cb) {
-      var cfg = root.QAdsConfig || {};
-      var provider = cfg.provider || QAds.provider;
+    if (c.provider === 'gamemonetize') {
+      root.SDK_OPTIONS = root.SDK_OPTIONS || {};
+      root.SDK_OPTIONS.gameId = c.gameId;
+      root.SDK_OPTIONS.onEvent = onSdkEvent;
+    } else if (c.provider === 'gamedistribution') {
+      root.GD_OPTIONS = root.GD_OPTIONS || {};
+      root.GD_OPTIONS.gameId = c.gameId;
+      root.GD_OPTIONS.onEvent = onSdkEvent;
+    }
 
-      // --- GameMonetize hook (enable after SDK is loaded and game approved) ---
-      if (provider === 'gamemonetize' && root.sdk && typeof root.sdk.showBanner === 'function') {
-        // GameMonetize SDK does not expose a direct rewarded callback in all builds;
-        // map their rewarded API here when available, otherwise fall back below.
-        if (typeof root.sdk.showRewarded === 'function') {
-          try { root.sdk.showRewarded(function () { cb(true); }); return; } catch (e) {}
+    var finish = function (ok) {
+      var cbs = state.loadingCbs || [];
+      state.loadingCbs = null;
+      if (ok) {
+        state.sdkLoadedFor = c.provider;
+        if (c.provider === 'playgama' && root.bridge && typeof root.bridge.initialize === 'function' && !root.__qAdsBridgeInit) {
+          root.__qAdsBridgeInit = true;
+          try {
+            var pr = root.bridge.initialize();
+            if (pr && typeof pr.catch === 'function') pr.catch(function () {});
+          } catch (e) {}
         }
       }
+      for (var i = 0; i < cbs.length; i++) { try { cbs[i](ok); } catch (e) {} }
+    };
+    var s = document.createElement('script');
+    s.src = sdkUrlFor(c.provider);
+    s.async = true;
+    s.id = 'qads-sdk-' + c.provider;
+    s.onload = function () { finish(true); };
+    s.onerror = function () { finish(false); };
+    (document.head || document.documentElement || document.body).appendChild(s);
+  }
 
-      // --- Playgama Bridge hook ---
-      if (provider === 'playgama' && root.bridge && root.bridge.advertisement) {
-        try {
-          root.bridge.advertisement.showRewarded().then(function (res) {
-            cb(!!(res && res.isRewarded));
-          }).catch(function () { cb(false); });
-          return;
-        } catch (e) {}
-      }
+  /* ---------- rewarded ---------- */
+  function once(cb) {
+    var called = false;
+    return function (v) { if (called) return; called = true; cb(v); };
+  }
+  function sdkRewarded(done) {
+    var c = cfg();
+    done = once(done);
+    var guard = setTimeout(function () { done(false); }, REWARD_TIMEOUT_MS);
+    var finish = function (v) { clearTimeout(guard); done(!!v); };
 
-      showPlaceholder(cb);
+    if (c.provider === 'gamemonetize') {
+      if (!root.sdk || typeof root.sdk.showRewarded !== 'function') { finish(false); return; }
+      try {
+        Promise.resolve(root.sdk.showRewarded()).then(function (res) {
+          var ok = typeof res === 'boolean' ? res : !!(res && (res.rewarded || res.completed || res.reason === 'completed'));
+          finish(ok);
+        }).catch(function () { finish(false); });
+      } catch (e) { finish(false); }
+      return;
+    }
+    if (c.provider === 'playgama') {
+      var adv = root.bridge && root.bridge.advertisement;
+      if (!adv || typeof adv.showRewarded !== 'function') { finish(false); return; }
+      var settled = false;
+      try {
+        if (typeof adv.on === 'function' && root.bridge.EVENT_NAME) {
+          var onState = function (st) {
+            if (settled) return;
+            if (st === 'rewarded') { settled = true; finish(true); }
+            else if (st === 'closed' || st === 'failed') { settled = true; finish(false); }
+          };
+          adv.on(root.bridge.EVENT_NAME.REWARDED_STATE_CHANGED, onState);
+        }
+        var r = adv.showRewarded('double_coins');
+        if (r && typeof r.then === 'function') {
+          r.then(function (res) {
+            if (settled) return;
+            settled = true;
+            var ok = res && (res.isRewarded === true || res.rewarded === true || res.state === 'rewarded');
+            finish(!!ok);
+          }).catch(function () { if (!settled) { settled = true; finish(false); } });
+        }
+      } catch (e) { finish(false); }
+      return;
+    }
+    if (c.provider === 'gamedistribution') {
+      if (!root.gdsdk || typeof root.gdsdk.showAd !== 'function') { finish(false); return; }
+      state.rewardedFlag = false;
+      try {
+        var p = root.gdsdk.showAd('rewarded');
+        if (p && typeof p.then === 'function') {
+          p.then(function () { finish(state.rewardedFlag === true); }).catch(function () { finish(false); });
+        } else {
+          setTimeout(function () { finish(state.rewardedFlag === true); }, 500);
+        }
+      } catch (e) { finish(false); }
+      return;
+    }
+    finish(false);
+  }
+
+  function showRewarded(cb) {
+    cb = cb || function () {};
+    if (!isLive()) { showPlaceholder(cb); return; }
+    ensureSdk(function (loaded) {
+      if (!loaded) { cb(false); return; }
+      sdkRewarded(cb);
+    });
+  }
+
+  /* ---------- interstitial (game over slot) ---------- */
+  function sdkInterstitial(done) {
+    var c = cfg();
+    done = once(done);
+    var guard = setTimeout(function () { done(false); }, INTERSTITIAL_TIMEOUT_MS);
+    var finish = function (v) { clearTimeout(guard); done(!!v); };
+    if (c.provider === 'gamemonetize') {
+      if (!root.sdk) { finish(false); return; }
+      try {
+        if (typeof root.sdk.showAd === 'function') { Promise.resolve(root.sdk.showAd()).then(function () { finish(true); }).catch(function () { finish(false); }); }
+        else if (typeof root.sdk.showBanner === 'function') { root.sdk.showBanner(); finish(true); }
+        else finish(false);
+      } catch (e) { finish(false); }
+      return;
+    }
+    if (c.provider === 'playgama') {
+      var adv = root.bridge && root.bridge.advertisement;
+      if (!adv || typeof adv.showInterstitial !== 'function') { finish(false); return; }
+      try {
+        var r = adv.showInterstitial('game_over');
+        if (r && typeof r.then === 'function') r.then(function () { finish(true); }).catch(function () { finish(false); });
+        else finish(true);
+      } catch (e) { finish(false); }
+      return;
+    }
+    if (c.provider === 'gamedistribution') {
+      if (!root.gdsdk || typeof root.gdsdk.showAd !== 'function') { finish(false); return; }
+      try {
+        var p = root.gdsdk.showAd();
+        if (p && typeof p.then === 'function') p.then(function () { finish(true); }).catch(function () { finish(false); });
+        else finish(true);
+      } catch (e) { finish(false); }
+      return;
+    }
+    finish(false);
+  }
+
+  function showInterstitial(cb) {
+    cb = cb || function () {};
+    if (!isLive()) { cb(false); return; }
+    ensureSdk(function (loaded) {
+      if (!loaded) { cb(false); return; }
+      sdkInterstitial(cb);
+    });
+  }
+
+  /* Call once per finished run. Shows an interstitial only when the flag is on, after N runs
+     and after the minimum gap. Never called when ads are off. */
+  function maybeInterstitial(cb, now) {
+    cb = cb || function () {};
+    var c = cfg();
+    if (!isLive() || !c.interstitial) { cb(false); return; }
+    state.interstitialRuns++;
+    var t = typeof now === 'number' ? now : Date.now();
+    if (state.interstitialRuns < c.every) { cb(false); return; }
+    if (state.lastInterstitialAt && t - state.lastInterstitialAt < c.minGapMs) { cb(false); return; }
+    state.interstitialRuns = 0;
+    state.lastInterstitialAt = t;
+    showInterstitial(cb);
+  }
+
+  var QAds = {
+    config: cfg,
+    sdkUrlFor: sdkUrlFor,
+    isLive: isLive,
+    providerReady: providerReady,
+    available: function () { return true; },
+    showRewarded: showRewarded,
+    showInterstitial: showInterstitial,
+    maybeInterstitial: maybeInterstitial,
+    _reset: function () {
+      state.loadingCbs = null; state.sdkLoadedFor = ''; state.rewardedFlag = false;
+      state.interstitialRuns = 0; state.lastInterstitialAt = 0;
     }
   };
 
