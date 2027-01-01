@@ -1,0 +1,68 @@
+name: Publish Qafza
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Sync site files from release bundle (first deploy or new release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          if [ ! -f index.html ] || [ "${{ github.event_name }}" = "release" ]; then
+            mkdir -p /tmp/bundle
+            gh release download --repo "${{ github.repository }}" --pattern 'qafza-site.zip' --dir /tmp/bundle --clobber
+            unzip -o /tmp/bundle/qafza-site.zip -d /tmp/bundle/site
+            cp -R /tmp/bundle/site/. .
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "Publish Qafza site from release bundle"
+              git push
+            fi
+          fi
+
+      - name: Stage static site
+        run: |
+          set -e
+          mkdir -p _site
+          cp -R index.html manifest.webmanifest sw.js css js assets README.md docs _site/
+          ls -la _site | head -20
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
