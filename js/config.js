@@ -6,7 +6,7 @@
     NAME: 'قفزة',
     TAGLINE: 'اقفز، اجمع، ولا تتوقف',
     SLUG: 'qafza',
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     URL: 'https://gadali606-del.github.io/qafza/',
     STORAGE_KEY: 'qafza_save_v1',
     SAVE_VERSION: 1,
@@ -28,7 +28,8 @@
       BIRD_FROM_T: 20,
       WIDE_FROM_T: 10,
       TALL_FROM_T: 4,
-      MAX_DT: 0.05
+      MAX_DT: 0.05,
+      TIMED_SECONDS: 60
     },
 
     WORLDS: [
@@ -101,6 +102,20 @@
         ground: '#8a8fa3', groundTop: '#a9aec0', groundLine: '#6b7085',
         hill1: '#4b5068', hill2: '#636985', obs: '#4e5368', obsDark: '#31354a',
         accent: '#ffd166', night: true
+      },
+      {
+        id: 'shafaq', name: 'الشفق القطبي', emoji: '🌌', goal: 2200, decor: 'aurora',
+        sky: ['#081a33', '#165a5a'], sun: '#d9ffe9',
+        ground: '#1f3a45', groundTop: '#2e5563', groundLine: '#132530',
+        hill1: '#12303a', hill2: '#1c4a52', obs: '#0b1a22', obsDark: '#051015',
+        accent: '#6ff5c0', night: true
+      },
+      {
+        id: 'burkan', name: 'البركان', emoji: '🌋', goal: 2600, decor: 'volcano',
+        sky: ['#1b0b0b', '#7a2410'], sun: '#ffb347',
+        ground: '#3b2420', groundTop: '#5a332a', groundLine: '#241412',
+        hill1: '#2a1512', hill2: '#43201a', obs: '#180c0a', obsDark: '#0b0605',
+        accent: '#ff6b2c', night: true
       }
     ],
 
@@ -112,7 +127,13 @@
       { id: 'banafsaj', name: 'بنفسج', cost: 650, body: '#9b6bff', body2: '#6a3bd6', belly: '#f0e6ff', cheek: '#ff9ecb', acc: 'glasses', desc: 'ذكي وحكيم' },
       { id: 'mawj', name: 'موج', cost: 900, body: '#1ec8c8', body2: '#0e8f96', belly: '#e0ffff', cheek: '#ffa6c1', acc: 'fin', desc: 'يجري مع الموج' },
       { id: 'dhahab', name: 'ذهب', cost: 1300, body: '#ffd23f', body2: '#c99700', belly: '#fff6cc', cheek: '#ff9f6e', acc: 'crown', desc: 'للملوك فقط' },
-      { id: 'hilm', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' }
+      { id: 'hilm', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' },
+      { id: 'fajr', name: 'فجر', cost: 2300, body: '#ff7e6b', body2: '#e0447a', belly: '#fff0e6', cheek: '#ffb199', acc: 'rays', desc: 'أشعة أول النهار' },
+      { id: 'saqr', name: 'صقر', cost: 2800, body: '#d99a4e', body2: '#9c6427', belly: '#ffe9c7', cheek: '#ff9f7a', acc: 'beak', desc: 'عالٍ لا يخاف' },
+      { id: 'zabi', name: 'ظبي', cost: 3400, body: '#c8a27a', body2: '#8a6a44', belly: '#fff4e0', cheek: '#ff9eb5', acc: 'antlers', desc: 'رشيق وسريع' },
+      { id: 'nahla', name: 'نحلة', cost: 4000, body: '#ffcf3f', body2: '#2b2233', belly: '#fff3b0', cheek: '#ff9ec4', acc: 'antennae', pattern: 'stripes', desc: 'نشيط بلا توقف' },
+      { id: 'lulu', name: 'لؤلؤة', cost: 4800, body: '#bfe8ff', body2: '#6fb6e8', belly: '#ffffff', cheek: '#ffb3d1', acc: 'pearl', desc: 'تلمع كاللؤلؤ' },
+      { id: 'hibr', name: 'حبر', cost: 5600, body: '#4b3fa8', body2: '#221a5e', belly: '#d9d4ff', cheek: '#8f7bff', acc: 'tentacles', desc: 'غامض وسريع الظل' }
     ],
 
     THEMES: [
@@ -132,6 +153,18 @@
       {
         id: 'thalj', name: 'ثلج', cost: 900, desc: 'قمم بيضاء وسماء زرقاء', decor: 'mountains',
         palette: { sky: ['#a9c9f2', '#ffffff'], sun: '#fffbe6', ground: '#c7d6ea', groundTop: '#eef5ff', groundLine: '#9db0cc', hill1: '#9db5d4', hill2: '#c6d8ee', obs: '#6b7c96', obsDark: '#4a5870', accent: '#38bdf8', night: false }
+      },
+      {
+        id: 'fajr', name: 'فجر وردي', cost: 1300, desc: 'غيوم وردية وضوء دافئ', decor: 'clouds',
+        palette: { sky: ['#ff9fb2', '#ffe3b3'], sun: '#fff6d8', ground: '#6a4a6b', groundTop: '#8c648c', groundLine: '#4a314b', hill1: '#b06a8f', hill2: '#e3a2b8', obs: '#4a2440', obsDark: '#2e1428', accent: '#ffd166', night: false }
+      },
+      {
+        id: 'bahri', name: 'بحر عميق', cost: 1700, desc: 'أعماق زرقاء وموج هادئ', decor: 'sea',
+        palette: { sky: ['#04304a', '#0b7a8a'], sun: '#c9f7ff', ground: '#0c3b52', groundTop: '#155a72', groundLine: '#072737', hill1: '#0a465a', hill2: '#13808f', obs: '#06202e', obsDark: '#03121b', accent: '#4fe3d0', night: false }
+      },
+      {
+        id: 'nayn', name: 'نيون', cost: 2200, desc: 'مدينة ليلية بأضواء نيون', decor: 'city',
+        palette: { sky: ['#100626', '#5a1a8a'], sun: '#ff5ac8', ground: '#1a1036', groundTop: '#2a1a56', groundLine: '#0e0822', hill1: '#24124a', hill2: '#3a1c6a', obs: '#0b0620', obsDark: '#05030f', accent: '#5ef2ff', night: true }
       }
     ],
 
@@ -158,7 +191,26 @@
       'عمر', 'رنا', 'زياد', 'ملاك', 'حمزة', 'جنى', 'سلمى', 'آدم'
     ],
 
-    RIVAL_COLORS: ['#ff8a1f', '#6c4cff', '#12b886', '#e64980', '#38bdf8', '#f59f00', '#845ef7', '#20c997']
+    RIVAL_COLORS: ['#ff8a1f', '#6c4cff', '#12b886', '#e64980', '#38bdf8', '#f59f00', '#845ef7', '#20c997'],
+
+    /* online leaderboard limits (see docs/LEADERBOARD.md) */
+    ONLINE: {
+      TOP_KEEP: 50,
+      TOP_SHOW: 20,
+      MAX_SCORE: 100000,
+      MAX_SECONDS: 36000,
+      SCORE_PER_SEC_CAP: 90,
+      MIN_INTERVAL_MS: 15000,
+      MAX_PER_10MIN: 6,
+      TIMEOUT_MS: 6000
+    },
+
+    /* ad network SDK entry points — loaded only when QAdsConfig.enabled && provider && gameId are set */
+    AD_SDKS: {
+      gamemonetize: 'https://api.gamemonetize.com/sdk.js',
+      playgama: 'https://bridge.playgama.com/v2/stable/playgama-bridge.js',
+      gamedistribution: 'https://html5.api.gamedistribution.com/main.min.js'
+    }
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = QConfig;
