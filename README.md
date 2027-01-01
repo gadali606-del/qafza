@@ -68,7 +68,7 @@ game/
 └── tests/
     ├── test.js                274 اختبار وحدة (منطق، تخزين، أونلاين بشبكة وهمية، إعلانات، رسم)
     ├── sim.js                 341 تأكيد محاكاة (5 بذور × 120ث + عوالم 11–12 + تحدي 60ث + fuzz + أداء)
-    ├── lint.js                250 فحص ثابت (صياغة، أصول، IDs، actions، manifest، SW، روابط، ترميز)
+    ├── lint.js                251 فحص ثابت (صياغة، أصول، IDs، actions، manifest، SW، روابط، ترميز)
     ├── dom.js                 DOM وهمي مصغّر (بلا jsdom)
     └── ui-smoke.js            79 تأكيد لمسارات الواجهة الحقيقية (قائمة → لعب → نهاية → متجر → تحدي 60ث → إعدادات)
 ```
@@ -88,10 +88,10 @@ python3 -m http.server 8080
 cd game
 node tests/test.js      # 274
 node tests/sim.js       # 341
-node tests/lint.js      # 250
+node tests/lint.js      # 251
 node tests/ui-smoke.js  # 79
 ```
-الإجمالي: **944 تأكيداً**، كلها تمر.
+الإجمالي: **945 تأكيداً**، كلها تمر.
 
 ## النشر
 
