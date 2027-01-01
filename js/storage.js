@@ -14,6 +14,7 @@
       name: '',
       coins: 0,
       best: 0,
+      timedBest: 0,
       totalRuns: 0,
       totalCoins: 0,
       totalJumps: 0,
@@ -54,6 +55,7 @@
     d.name = str(s.name, '', 18);
     d.coins = num(s.coins, 0, 0, 1e9);
     d.best = num(s.best, 0, 0, 1e9);
+    d.timedBest = num(s.timedBest, 0, 0, 1e9);
     d.totalRuns = num(s.totalRuns, 0, 0, 1e9);
     d.totalCoins = num(s.totalCoins, 0, 0, 1e9);
     d.totalJumps = num(s.totalJumps, 0, 0, 1e9);
