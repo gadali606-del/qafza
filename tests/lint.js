@@ -13,8 +13,9 @@ function exists(p) { return fs.existsSync(path.join(ROOT, p)); }
 
 console.log('\n# js syntax');
 const jsFiles = ['js/config.js', 'js/rng.js', 'js/storage.js', 'js/logic.js', 'js/missions.js', 'js/shop.js', 'js/leaderboard.js',
-  'js/state.js', 'js/art.js', 'js/audio.js', 'js/ads.js', 'js/share.js', 'js/game.js', 'js/app.js', 'sw.js',
-  'tests/test.js', 'tests/sim.js', 'tests/lint.js', 'tests/dom.js', 'tests/ui-smoke.js'];
+  'js/online-config.js', 'js/online.js', 'js/state.js', 'js/art.js', 'js/audio.js', 'js/ads.js', 'js/share.js', 'js/game.js', 'js/app.js', 'sw.js',
+  'tests/test.js', 'tests/sim.js', 'tests/lint.js', 'tests/dom.js', 'tests/ui-smoke.js',
+  'scripts/online-provision.js', 'scripts/online-keepalive.js'];
 for (const f of jsFiles) {
   ok(exists(f), 'exists: ' + f);
   try { execFileSync(process.execPath, ['--check', path.join(ROOT, f)], { stdio: 'pipe' }); ok(true, 'syntax ' + f); }
@@ -44,9 +45,12 @@ const reScript = /<script\s+src="([^"]+)"/g;
 while ((m = reScript.exec(html))) scripts.push(m[1]);
 ok(scripts[0] === 'js/config.js', 'config loads first');
 ok(scripts[scripts.length - 1] === 'js/app.js', 'app loads last');
-for (const f of ['config', 'rng', 'storage', 'logic', 'missions', 'shop', 'leaderboard', 'state', 'art', 'audio', 'ads', 'share', 'game', 'app']) {
+for (const f of ['config', 'rng', 'storage', 'logic', 'missions', 'shop', 'leaderboard', 'online-config', 'online', 'state', 'art', 'audio', 'ads', 'share', 'game', 'app']) {
   ok(scripts.includes('js/' + f + '.js'), 'script included: ' + f);
 }
+ok(scripts.indexOf('js/online-config.js') < scripts.indexOf('js/online.js'), 'online config loads before online layer');
+ok(scripts.indexOf('js/online.js') < scripts.indexOf('js/app.js'), 'online layer loads before app');
+ok(!/<script[^>]+src="https?:/.test(html), 'no external script tags in index.html');
 
 console.log('\n# ids referenced in JS exist in HTML');
 const app = read('js/app.js');
@@ -112,22 +116,39 @@ if (listMatch) {
     ok(items.includes(f), 'sw caches ' + f);
   }
   ok(/qafza-v\d+\.\d+\.\d+/.test(sw), 'sw version tag');
+  const cfgVersion = (/VERSION:\s*'([0-9.]+)'/.exec(read('js/config.js')) || [])[1];
+  ok(cfgVersion === '1.1.0', 'config version bumped to 1.1.0');
+  ok(sw.includes("'qafza-v" + cfgVersion + "'"), 'sw VERSION matches config VERSION');
+  ok(html.includes('v' + cfgVersion), 'index.html shows matching version');
 }
 
 console.log('\n# no external dependencies / brand leaks');
 const allWeb = [html, read('css/style.css'), ...jsFiles.filter(f => f.startsWith('js/')).map(read), sw].join('\n');
 const urls = allWeb.match(/https?:\/\/[^\s"'<>)]+/g) || [];
+const allowedUrls = [
+  /^https:\/\/gadali606-del\.github\.io\/qafza\/?$/,
+  /^https?:\/\/www\.w3\.org\//,
+  /^https:\/\/jsonstorage\.com\//,
+  /^https:\/\/api\.gamemonetize\.com\/sdk\.js$/,
+  /^https:\/\/bridge\.playgama\.com\/v2\/stable\/playgama-bridge\.js$/,
+  /^https:\/\/html5\.api\.gamedistribution\.com\/main\.min\.js$/
+];
 for (const u of urls) {
-  ok(/^https:\/\/gadali606-del\.github\.io\/qafza\/?$/.test(u) || /^https?:\/\/www\.w3\.org\//.test(u), 'only the game URL is hard-coded: ' + u);
+  ok(allowedUrls.some(re => re.test(u)), 'only allowlisted external URLs are hard-coded: ' + u);
 }
 ok(!/سكينه|sakina/i.test(html + read('css/style.css') + jsFiles.filter(f => f.startsWith('js/')).map(read).join('\n')), 'no sakina brand in game files');
 ok(!/@import|fonts\.googleapis|cdnjs|unpkg|jsdelivr/i.test(html + read('css/style.css')), 'no external fonts/cdns');
 ok(!/<img[^>]+src="http/i.test(html), 'no remote images');
 
 console.log('\n# arabic copy checks');
-for (const phrase of ['العب الآن', 'العوالم', 'المتجر', 'المهام', 'الترتيب', 'سجّل اسمك واحفظ نتيجتك', 'اضغط للقفز']) {
+for (const phrase of ['العب الآن', 'العوالم', 'المتجر', 'المهام', 'الترتيب', 'سجّل اسمك واحفظ نتيجتك', 'اضغط للقفز', 'تحدي 60 ثانية', 'الخصوصية', 'أفضل اللاعبين']) {
   ok((html + app).includes(phrase), 'arabic copy present: ' + phrase);
 }
+ok(exists('docs/ADS-AND-PORTALS.md') && read('docs/ADS-AND-PORTALS.md').includes('GameMonetize') && read('docs/ADS-AND-PORTALS.md').includes('Playgama') && read('docs/ADS-AND-PORTALS.md').includes('GameDistribution'), 'ads & portals doc covers all three networks');
+ok(exists('docs/LEADERBOARD.md'), 'leaderboard doc exists');
+ok(/قفزة/.test(html) && /<title>[^<]*قفزة[^<]*<\/title>/.test(html), 'title is Arabic');
+// no mojibake / broken encoding in shipped text
+ok(!/[\u00d9\u00d8]{2}/.test(html + read('css/style.css') + read('docs/ADS-AND-PORTALS.md')), 'no mojibake sequences in shipped files');
 ok(!/undefined/.test(html), 'no "undefined" text in html');
 
 console.log('\n# file inventory');
