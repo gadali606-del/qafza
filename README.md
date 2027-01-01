@@ -17,7 +17,7 @@
 
 - اضغط على الشاشة (أو Space / ↑ / W) للقفز فوق العقبات. قفزة واحدة فقط لكل ضغطة.
 - الطيور تطير عالياً: لا تقفز تحتها — ابقَ على الأرض واجمع العملات التي تحتها.
-- كل عملة +5 نقاط، والمسافة +0.1 نقطة لكل وحدة. تختفي شاشة النهاية؟ لا توجد — كل جولة تنتهي بارتطام واحد وإعادة فورية.
+- كل عملة +5 نقاط، والمسافة +0.1 نقطة لكل وحدة. لا توجد شاشة نهاية — كل جولة تنتهي بارتطام واحد وإعادة فورية.
 - أكمل هدف العالم (النقاط) لتفتح العالم التالي؛ «العب الآن» يفتح الوضع اللا نهائي.
 - يمكن إيقاف اللعبة بمفتاح Escape / P أو زر الإيقاف، وتتوقف تلقائياً عند مغادرة التبويب.
 
@@ -98,19 +98,27 @@ node tests/ui-smoke.js   # 65 فحص واجهة (DOM وهمي)
 
 ## التحديث وإعادة النشر
 
-الموقع منشور من مستودع GitHub: `gadali606-del/qafza` (فرع `main`، GitHub Pages من الجذر).
+- المستودع: https://github.com/gadali606-del/qafza (فرع `main`).
+- النشر عبر GitHub Actions: الملف `.github/workflows/deploy.yml` (اسم التشغيل «Publish Qafza») ينشر جذر المستودع إلى GitHub Pages مع كل دفعة (push) إلى `main`، ويعمل أيضاً عند نشر Release جديد أو يدوياً (Actions → Publish Qafza → Run workflow).
+- آخر حزمة جاهزة في ملفات المستخدم: `game-dist/qafza-site.zip` (تُرفق بأي إصدار GitHub جديد باسم `qafza-site.zip`).
 
-1. عدّل الملفات داخل `game/`.
+### طريقتان للتحديث
+
+أ) تعديل مباشر في المستودع (الأسهل):
+1. عدّل الملفات في المستودع (أو ارفعها عبر Add file → Upload files).
 2. **ارفع رقم النسخة** في `sw.js`: `var VERSION = 'qafza-v1.0.1';` حتى يحصل اللاعبون على التحديث.
-3. ارفع الملفات إلى المستودع (Commit إلى `main`):
-   - عبر الويب: https://github.com/gadali606-del/qafza (Add file → Upload files)، أو
-   - بأي أداة GitHub API/`git push`.
-4. انتظر دقيقة تقريباً (GitHub Pages يبني تلقائياً)، ثم افتح الرابط وتأكد من ظهور الصفحة.
-5. يمكن تشغيل الاختبارات قبل الرفع: `node tests/test.js && node tests/sim.js && node tests/lint.js && node tests/ui-smoke.js`.
+3. كل دفعة إلى `main` تشغّل «Publish Qafza» وتنشر خلال دقيقة تقريباً.
+
+ب) عبر حزمة إصدار (Release):
+1. من مجلد `game/` أنشئ `qafza-site.zip` بحيث يكون `index.html` في جذر الحزمة (بدون مجلد خارجي).
+2. أنشئ Release جديداً (مثلاً `v1.0.1`) وأرفق به الملف باسم `qafza-site.zip`.
+3. عند نشر الإصدار ينسخ الـ workflow الحزمة إلى `main` (تحديث الملفات) ثم ينشرها على Pages.
+
+قبل الرفع شغّل الاختبارات: `node tests/test.js && node tests/sim.js && node tests/lint.js && node tests/ui-smoke.js`.
 
 ### استضافة بديلة (Cloudflare Pages)
 
-المشروع ثابت 100%: اربط مستودع GitHub نفسه بـ Cloudflare Pages (Build command: لا شيء، Output directory: `/` أو انسخ محتوى `game/` كجذر). لا حاجة لأي متغيرات بيئة.
+المشروع ثابت 100%: اربطه بمستودع GitHub (Build command: لا شيء، Output directory: `/`)، أو ارفع محتوى `game/` مباشرة. لا يحتاج أي متغيرات بيئة.
 
 ## الحفظ والبيانات
 
