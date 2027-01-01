@@ -216,6 +216,7 @@
         }
         if (this.acc > STEP * 12) this.acc = 0;
         this._emitTrail(dt);
+        if (this.run && this.run.mode === 'timed') this._hud();
       } else if (this.state === 'idle') {
         this._stepIdle(dt);
       }
@@ -243,6 +244,9 @@
         } else if (e.type === 'goal') {
           this._confetti();
           if (this.cb.onEvent) this.cb.onEvent('goal');
+        } else if (e.type === 'timeup') {
+          this._confetti();
+          if (this.cb.onEvent) this.cb.onEvent('timeup');
         } else if (e.type === 'dead') {
           this.shake = 1;
           this.flash = 1;
@@ -268,6 +272,8 @@
         jumps: r.jumps,
         obstaclesCleared: r.obstaclesCleared,
         seconds: r.t,
+        timeUp: !!r.timeUp,
+        timeLimit: r.timeLimit || 0,
         goalReached: r.goalReached,
         goal: r.goal,
         bestBefore: this.best,
@@ -281,7 +287,8 @@
     _hud: function () {
       if (!this.run || !this.cb.onHud) return;
       var r = this.run;
-      var key = r.score + '|' + r.coins + '|' + (r.goalReached ? 1 : 0);
+      var secs = r.mode === 'timed' ? Math.ceil(r.timeLeft) : 0;
+      var key = r.score + '|' + r.coins + '|' + (r.goalReached ? 1 : 0) + '|' + secs;
       if (key === this.lastHudKey) return;
       this.lastHudKey = key;
       this.cb.onHud({
@@ -290,6 +297,8 @@
         best: Math.max(this.best, r.score),
         goal: r.goal,
         goalReached: r.goalReached,
+        timeLeft: r.mode === 'timed' ? r.timeLeft : 0,
+        timeLimit: r.timeLimit || 0,
         worldName: this.currentWorld(r).name,
         mode: r.mode
       });
