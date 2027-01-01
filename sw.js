@@ -1,5 +1,5 @@
 /* قفزة — service worker: offline-first app shell (bump VERSION on every deploy) */
-var VERSION = 'qafza-v1.0.0';
+var VERSION = 'qafza-v1.1.0';
 var BASE = self.location.href.replace(/sw\.js.*$/, '');
 var ASSETS = [
   '',
@@ -16,6 +16,8 @@ var ASSETS = [
   'js/missions.js',
   'js/shop.js',
   'js/leaderboard.js',
+  'js/online-config.js',
+  'js/online.js',
   'js/state.js',
   'js/art.js',
   'js/audio.js',
