@@ -14,6 +14,7 @@
   var Ads = window.QAds;
   var Share = window.QShare;
   var Game = window.QGame;
+  var Online = window.QOnline;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -24,6 +25,7 @@
   function fmt(n) { try { return Math.max(0, Math.floor(n || 0)).toLocaleString('en-US'); } catch (e) { return String(Math.max(0, Math.floor(n || 0))); } }
   function dayWord(n) { return n === 1 ? 'يوم' : (n === 2 ? 'يومان' : (n <= 10 ? 'أيام' : 'يوماً')); }
 
+  function safeLS() { try { return window.localStorage; } catch (e) { return null; } }
   var store;
   try { store = S.makeStore(window.localStorage); }
   catch (e) { store = S.makeStore({ getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} }); }
@@ -39,6 +41,9 @@
   var qrImg = null;
   var hintTimer = 0;
   var toastTimer = 0;
+  var onlineBoard = null;
+  var onlineStatus = '';
+  var pendingOnlineStats = null;
 
   /* ---------- boot ---------- */
   function init() {
@@ -162,6 +167,7 @@
     closeAllModals();
     showScreenDom(name);
     renderScreen(name);
+    if (name === 'ranks') refreshOnline();
     Audio.play('click');
   }
 
@@ -218,11 +224,13 @@
       themeDef: runThemeDef(mode),
       charDef: Shop.equippedDef(save, 'chars'),
       trailDef: Shop.equippedDef(save, 'trails'),
-      best: save.best
+      best: mode === 'timed' ? (save.timedBest || 0) : save.best
     });
     updateHud({
-      score: 0, coins: 0, best: save.best,
+      score: 0, coins: 0, best: mode === 'timed' ? (save.timedBest || 0) : save.best,
       goal: w ? w.goal : 0, goalReached: false,
+      timeLeft: mode === 'timed' ? (C.TUNING.TIMED_SECONDS || 60) : 0,
+      timeLimit: C.TUNING.TIMED_SECONDS || 60,
       worldName: w ? w.name : (Shop.equippedDef(save, 'themes') || {}).name || 'قفزة',
       mode: mode
     });
@@ -244,7 +252,14 @@
     var be = $('hud-best'); if (be) be.textContent = fmt(h.best);
     var wrap = $('goal-wrap');
     if (wrap) {
-      if (h.goal > 0) {
+      if (h.mode === 'timed') {
+        wrap.classList.remove('hidden');
+        var total = h.timeLimit || C.TUNING.TIMED_SECONDS || 60;
+        var left = Math.max(0, h.timeLeft || 0);
+        var tfill = $('goal-fill'); if (tfill) tfill.style.width = Math.max(0, Math.min(100, Math.round((left / total) * 100))) + '%';
+        var tgt = $('goal-text');
+        if (tgt) tgt.textContent = '⏱️ الوقت: ' + Math.ceil(left) + ' ث • سجلّك ' + fmt(save.timedBest || 0);
+      } else if (h.goal > 0) {
         wrap.classList.remove('hidden');
         var pct = Math.min(100, Math.round((h.score / h.goal) * 100));
         var fill = $('goal-fill'); if (fill) fill.style.width = pct + '%';
@@ -264,6 +279,9 @@
       Audio.play('goal');
       vibrate([20, 40, 30]);
       onWorldGoal();
+    } else if (type === 'timeup') {
+      Audio.play('goal');
+      vibrate([20, 40, 30]);
     } else if (type === 'hit') {
       Audio.play('hit');
       vibrate(65);
@@ -285,14 +303,20 @@
       renderWorlds();
       renderHome();
       if (wi + 1 < C.WORLDS.length) toast('أحسنت! أكملت «' + C.WORLDS[wi].name + '» وفتحت «' + C.WORLDS[wi + 1].name + '»');
-      else toast('أسطوري! أنهيت كل العوالم العشرة 🏆');
+      else toast('أسطوري! أنهيت كل العوالم 🏆');
     }
   }
 
   function handleRunEnd(stats) {
     // save the run
-    var newBest = stats.score > save.best;
-    if (newBest) save.best = stats.score;
+    var isTimed = stats.mode === 'timed';
+    var prevBest = isTimed ? (save.timedBest || 0) : save.best;
+    var newBest = stats.score > prevBest;
+    if (isTimed) {
+      if (newBest) save.timedBest = stats.score;
+    } else if (newBest) {
+      save.best = stats.score;
+    }
     save.totalRuns = Math.max(0, save.totalRuns + 1);
     save.totalCoins = Math.max(0, save.totalCoins + stats.coins);
     save.totalJumps = Math.max(0, save.totalJumps + stats.jumps);
@@ -328,6 +352,7 @@
     lastRun = {
       mode: stats.mode,
       worldIdx: stats.worldIdx,
+      timeUp: !!stats.timeUp,
       score: stats.score,
       coins: stats.coins,
       seconds: stats.seconds,
@@ -343,6 +368,76 @@
     renderMissions();
     renderRanks();
     openGameOverModal();
+    submitOnlineScore(stats);
+  }
+
+  /* ---------- online leaderboard ---------- */
+  function submitOnlineScore(stats) {
+    if (!Online || !Online.isEnabled || !Online.isEnabled()) return;
+    if (!stats || !(stats.score > 0)) return;
+    if (!save.name) { pendingOnlineStats = stats; return; }
+    var entry = {
+      id: lastRun && lastRun.rankId ? lastRun.rankId : (today + ':' + stats.score + ':' + Math.floor(Math.random() * 1e9).toString(36)),
+      name: save.name,
+      score: stats.score,
+      seconds: Math.floor(stats.seconds || 0),
+      mode: stats.mode || 'endless',
+      date: today
+    };
+    Online.submit(entry, { store: safeLS() }).then(function (res) {
+      if (res && res.ok) {
+        onlineBoard = res.board;
+        onlineStatus = res.rank ? ('ترتيبك العالمي: #' + res.rank) : 'تم إرسال نتيجتك للترتيب العالمي';
+        renderRanks();
+      } else if (res && res.reason !== 'rate' && res.reason !== 'disabled') {
+        onlineStatus = 'تعذّر إرسال النتيجة الآن — ستبقى في ترتيبك المحلي';
+        renderRanks();
+      }
+    });
+  }
+
+  function refreshOnline() {
+    if (!Online || !Online.isEnabled || !Online.isEnabled()) {
+      onlineStatus = 'الترتيب العالمي غير مفعّل حالياً — نتيجتك محفوظة على جهازك';
+      renderOnline();
+      return;
+    }
+    var cached = Online.getCache(safeLS());
+    if (cached && cached.board && cached.board.length && !onlineBoard) onlineBoard = cached.board;
+    onlineStatus = 'جارٍ تحديث الترتيب العالمي…';
+    renderOnline();
+    Online.fetchTop({ store: safeLS() }).then(function (res) {
+      if (res && res.ok) {
+        onlineBoard = res.board;
+        onlineStatus = res.board.length ? 'أفضل اللاعبين على كل الأجهزة 🌍' : 'لا نتائج عالمية بعد — كن الأول!';
+      } else {
+        onlineBoard = res && res.board ? res.board : onlineBoard;
+        onlineStatus = (onlineBoard && onlineBoard.length)
+          ? 'لا إنترنت — نعرض آخر ترتيب محفوظ'
+          : 'لا إنترنت — العب وسيُرسل رقمك عند عودة الاتصال';
+      }
+      renderOnline();
+    });
+  }
+
+  function renderOnline() {
+    var listEl = $('online-list');
+    var statusEl = $('online-status');
+    if (statusEl) statusEl.textContent = onlineStatus || '';
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    if (!onlineBoard || !onlineBoard.length) return;
+    var rows = onlineBoard.slice(0, (C.ONLINE && C.ONLINE.TOP_SHOW) || 20);
+    rows.forEach(function (r, i) {
+      var row = document.createElement('div');
+      row.className = 'rank-row' + (save.name && r.name === save.name ? ' you' : '');
+      var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
+      var modeTag = r.mode === 'timed' ? ' ⏱️' : '';
+      row.innerHTML = '<span class="rank-num">' + medal + '</span>' +
+        '<span class="rank-name">' + esc(r.name) + modeTag + '</span>' +
+        '<span class="rank-score">' + fmt(r.score) + '</span>';
+      listEl.appendChild(row);
+    });
   }
 
   function handlePauseKey() {
@@ -441,14 +536,18 @@
     if (lr.mode === 'world') {
       var w = C.WORLDS[lr.worldIdx];
       worldLine = '<p class="modal-sub">' + (lr.goalReached ? '✅ أكملت هدف عالم «' + esc(w.name) + '»' : 'هدف عالم «' + esc(w.name) + '»: ' + fmt(lr.goal) + ' نقطة — أعد المحاولة!') + '</p>';
+    } else if (lr.mode === 'timed') {
+      worldLine = '<p class="modal-sub">⏱️ تحدي 60 ثانية — سجلّك: ' + fmt(save.timedBest || 0) + ' نقطة</p>';
     }
     var canDouble = lr.coins > 0 && !lr.doubled;
+    var title = lr.mode === 'timed' ? (lr.timeUp ? 'انتهى الوقت!' : 'انتهت الجولة!') : (lr.goalReached ? 'أحسنت!' : 'انتهت الجولة!');
+    var bestShown = lr.mode === 'timed' ? (save.timedBest || 0) : save.best;
     var html = '' +
-      '<h3>' + (lr.goalReached ? 'أحسنت!' : 'انتهت الجولة!') + '</h3>' +
+      '<h3>' + title + '</h3>' +
       '<div class="big-score">' + fmt(lr.score) + '<small>نقطة</small></div>' +
       (lr.newBest ? '<span class="new-best-badge">🏆 رقم قياسي جديد!</span>' : '') +
       '<div class="result-grid">' +
-        '<div class="result-cell"><b>' + fmt(save.best) + '</b><span>الأفضل</span></div>' +
+        '<div class="result-cell"><b>' + fmt(bestShown) + '</b><span>الأفضل</span></div>' +
         '<div class="result-cell"><b>' + fmt(lr.coins) + '</b><span>🪙 عملات الجولة</span></div>' +
         '<div class="result-cell"><b>' + fmt(Math.floor(lr.seconds)) + '</b><span>ثانية</span></div>' +
       '</div>' +
@@ -472,6 +571,7 @@
         '</div>' +
       '</div>';
     openModal(html, { dismissible: false });
+    if (Ads && Ads.maybeInterstitial) Ads.maybeInterstitial(function () {});
   }
 
   function saveName() {
@@ -493,6 +593,11 @@
     toast('أهلاً ' + name + '! نتيجتك محفوظة');
     renderRanks();
     renderHome();
+    if (pendingOnlineStats) {
+      var ps = pendingOnlineStats;
+      pendingOnlineStats = null;
+      submitOnlineScore(ps);
+    }
   }
 
   function doubleCoins() {
@@ -768,6 +873,7 @@
   function renderHome() {
     updateCoinsUI();
     var hb = $('home-best'); if (hb) hb.textContent = fmt(save.best);
+    var ht = $('home-timed'); if (ht) ht.textContent = fmt(save.timedBest || 0);
     var hs = $('home-streak'); if (hs) hs.textContent = fmt(save.streak.count || 0);
     var hw = $('home-worlds'); if (hw) hw.textContent = save.unlockedWorlds + '/' + C.WORLDS.length;
     var doneCount = M.countDoneToday(save.missions.items);
@@ -896,6 +1002,7 @@
     var allEl = $('alltime-list');
     var board = LB.boardToday(today, save.name, save.daily.date === today ? save.daily.best : 0);
     if (hintEl) hintEl.textContent = LB.hint(board).text;
+    renderOnline();
     if (listEl) {
       listEl.innerHTML = '';
       board.rows.forEach(function (r, i) {
@@ -948,7 +1055,20 @@
     }
   }
 
-  /* ---------- howto / reset ---------- */
+  /* ---------- howto / privacy / reset ---------- */
+  function openPrivacy() {
+    var html = '' +
+      '<h3>🔒 الخصوصية</h3>' +
+      '<p class="modal-sub">قفزة لا تجمع أي بيانات شخصية: لا حسابات، لا تتبّع، لا إعلانات طالما بقيت مطفأة، ولا أذونات خاصة.</p>' +
+      '<ul class="howto-list">' +
+        '<li><b>📱</b><span>كل تقدّمك (الاسم، النقاط، المشتريات) محفوظ في متصفحك فقط.</span></li>' +
+        '<li><b>🌍</b><span>عند وجود اتصال فقط يُرسل اسمك المستعار ورقمك ووقت الجولة إلى لوحة الصدارة المشتركة — بلا أي معرّف شخصي.</span></li>' +
+        '<li><b>🎬</b><span>إن فعّل صاحب الموقع إعلانات الشبكات، قد تستعمل الشبكة معرّفات جهازها وفق سياساتها؛ وعند إطفائها لا يُحمَّل أي سكربت خارجي.</span></li>' +
+      '</ul>' +
+      '<div class="modal-actions"><button class="btn btn-primary btn-full" data-action="close-modal">تمام</button></div>';
+    openModal(html, { dismissible: true });
+  }
+
   function openHowto() {
     markHowtoSeen();
     var html = '' +
@@ -1003,6 +1123,9 @@
   function handleAction(act, el) {
     switch (act) {
       case 'play-endless': startRun('endless', 0); break;
+      case 'play-timed': startRun('timed', 0); break;
+      case 'refresh-online': Audio.play('click'); refreshOnline(); break;
+      case 'open-privacy': openPrivacy(); break;
       case 'open-worlds':
         if (screenState.name === 'gameover') State.go(screenState, 'worlds');
         else if (screenState.name === 'home') State.go(screenState, 'worlds');
@@ -1017,7 +1140,7 @@
       case 'open-ranks':
         if (screenState.name === 'home') State.go(screenState, 'ranks');
         else if (screenState.name === 'gameover') State.go(screenState, 'ranks');
-        closeAllModals(); leavePlay(); showScreenDom('ranks'); renderRanks(); Audio.play('click');
+        closeAllModals(); leavePlay(); showScreenDom('ranks'); renderRanks(); refreshOnline(); Audio.play('click');
         break;
       case 'open-settings': showScreen('settings'); Audio.play('click'); break;
       case 'go-home': goHome(); Audio.play('click'); break;
