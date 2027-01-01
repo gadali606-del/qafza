@@ -4,6 +4,7 @@
   var ctx = null;
   var master = null;
   var enabled = true;
+  var adMuted = false;
   var unlocked = false;
 
   function ensure() {
@@ -20,6 +21,7 @@
   }
 
   function unlock() {
+    if (!enabled || adMuted) return;
     var c = ensure();
     if (!c) return;
     if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
@@ -27,7 +29,7 @@
   }
 
   function tone(f0, f1, dur, type, gain, delay) {
-    if (!enabled) return;
+    if (!enabled || adMuted) return;
     var c = ensure();
     if (!c || c.state === 'suspended') return;
     try {
@@ -47,7 +49,7 @@
   }
 
   function noise(dur, gain) {
-    if (!enabled) return;
+    if (!enabled || adMuted) return;
     var c = ensure();
     if (!c || c.state === 'suspended') return;
     try {
@@ -86,8 +88,15 @@
 
   var QAudio = {
     unlock: unlock,
-    setEnabled: function (v) { enabled = !!v; if (!enabled && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } else if (enabled) { unlock(); } },
+    setEnabled: function (v) { enabled = !!v; if ((!enabled || adMuted) && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } else if (enabled && !adMuted) { unlock(); } },
     isEnabled: function () { return enabled; },
+    /* temporarily silence everything while a video ad is playing (does not change the player's setting) */
+    setAdMuted: function (v) {
+      adMuted = !!v;
+      if (adMuted) { if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }
+      else if (enabled) unlock();
+    },
+    isAdMuted: function () { return adMuted; },
     play: function (name) { var fn = sounds[name]; if (fn) fn(); }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = QAudio;

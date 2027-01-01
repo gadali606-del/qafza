@@ -120,7 +120,7 @@
       <header class="topbar">
         <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
         <h2 class="screen-title">الإعدادات</h2>
-        <span class="version">v1.1.0</span>
+        <span class="version">v1.2.0</span>
       </header>
       <div class="settings-list">
         <div class="setting-row">
@@ -150,11 +150,17 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 
-<!-- إعدادات الإعلانات — للإطفاء اتركها كما هي. للتفعيل املأ القيم ثم أزل التعليق (docs/ADS-AND-PORTALS.md)
+<!-- إعدادات الإعلانات — GameMonetize مفعّل بهذا المعرّف (docs/ADS-AND-PORTALS.md). للإطفاء اجعل enabled: false -->
 <script>
-window.QAdsConfig = { enabled: true, provider: 'gamemonetize', gameId: 'YOUR_GAME_ID', interstitial: true };
+window.QAdsConfig = {
+  enabled: true,
+  provider: 'gamemonetize',
+  gameId: 'nlwrbqm700tjy5oz08w9gyfvxg74qyuq',
+  interstitial: true,
+  interstitialEveryRuns: 3,
+  minGapSeconds: 180
+};
 </script>
--->
 <script src="js/config.js"></script>
 <script src="js/rng.js"></script>
 <script src="js/storage.js"></script>

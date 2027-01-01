@@ -6,7 +6,7 @@
     NAME: 'قفزة',
     TAGLINE: 'اقفز، اجمع، ولا تتوقف',
     SLUG: 'qafza',
-    VERSION: '1.1.0',
+    VERSION: '1.2.0',
     URL: 'https://gadali606-del.github.io/qafza/',
     STORAGE_KEY: 'qafza_save_v1',
     SAVE_VERSION: 1,
@@ -127,7 +127,7 @@
       { id: 'banafsaj', name: 'بنفسج', cost: 650, body: '#9b6bff', body2: '#6a3bd6', belly: '#f0e6ff', cheek: '#ff9ecb', acc: 'glasses', desc: 'ذكي وحكيم' },
       { id: 'mawj', name: 'موج', cost: 900, body: '#1ec8c8', body2: '#0e8f96', belly: '#e0ffff', cheek: '#ffa6c1', acc: 'fin', desc: 'يجري مع الموج' },
       { id: 'dhahab', name: 'ذهب', cost: 1300, body: '#ffd23f', body2: '#c99700', belly: '#fff6cc', cheek: '#ff9f6e', acc: 'crown', desc: 'للملوك فقط' },
-      { id: 'hilm', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' },
+      { id: 'hill', name: 'حُلم', cost: 1800, body: '#ff8fd0', body2: '#d64ba0', belly: '#fff0fa', cheek: '#ff6f91', acc: 'halo', desc: 'أسطورة القفز' },
       { id: 'fajr', name: 'فجر', cost: 2300, body: '#ff7e6b', body2: '#e0447a', belly: '#fff0e6', cheek: '#ffb199', acc: 'rays', desc: 'أشعة أول النهار' },
       { id: 'saqr', name: 'صقر', cost: 2800, body: '#d99a4e', body2: '#9c6427', belly: '#ffe9c7', cheek: '#ff9f7a', acc: 'beak', desc: 'عالٍ لا يخاف' },
       { id: 'zabi', name: 'ظبي', cost: 3400, body: '#c8a27a', body2: '#8a6a44', belly: '#fff4e0', cheek: '#ff9eb5', acc: 'antlers', desc: 'رشيق وسريع' },
@@ -139,7 +139,7 @@
     THEMES: [
       { id: 'auto', name: 'تلقائي', cost: 0, desc: 'يتغير مع تقدمك في الجولة', decor: null, palette: null },
       {
-        id: 'ghorub', name: 'غروب', cost: 200, desc: 'سماء دافئة وغيوم وردية', decor: 'clouds',
+        id: 'ghorub', name: 'غروب', cost: 200, desc: 'سماС دافئة وغيوم وردية', decor: 'clouds',
         palette: { sky: ['#ff7e5f', '#feb47b'], sun: '#fff1b8', ground: '#6b3e5b', groundTop: '#8a5677', groundLine: '#4d2a42', hill1: '#a44a73', hill2: '#d06f8b', obs: '#40233a', obsDark: '#2a1427', accent: '#ffd166', night: false }
       },
       {
@@ -183,7 +183,7 @@
       { id: 'bestRun', text: 'سجّل {goal} نقطة في جولة واحدة', goals: [150, 250, 350], rewards: [50, 60] },
       { id: 'seconds', text: 'العب {goal} ثانية اليوم', goals: [60, 90, 120], rewards: [30, 40] },
       { id: 'coinsRun', text: 'اجمع {goal} عملة في جولة واحدة', goals: [8, 12, 16], rewards: [40, 50] },
-      { id: 'bests', text: 'حسّن رقمك القياسي {goal} مرة', goals: [1, 2], rewards: [60, 70] }
+      { id: 'bests', text: 'جسّن رقمك القياسي {goal} مرة', goals: [1, 2], rewards: [60, 70] }
     ],
 
     RIVAL_NAMES: [
