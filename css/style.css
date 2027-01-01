@@ -307,6 +307,9 @@ body.playing #screens { opacity: 0; visibility: hidden; }
 .btn-violet { background: linear-gradient(180deg, #8f6bff, var(--violet)); color: #fff; box-shadow: 0 5px 0 #4a30c4; }
 .btn-mint { background: linear-gradient(180deg, #2fd6a2, #12b886); color: #fff; box-shadow: 0 5px 0 #0b7d5b; }
 .btn-full { width: 100%; }
+#btn-timed { flex-direction: column; gap: 2px; min-height: 58px; font-size: 17px; }
+#btn-timed small { font-size: 12px; font-weight: 700; opacity: .9; }
+#btn-timed b { font-weight: 900; }
 
 /* ---------- worlds ---------- */
 .worlds-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 8px; }
