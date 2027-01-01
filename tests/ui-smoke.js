@@ -41,6 +41,8 @@ require('../js/shop.js');
 require('../js/leaderboard.js');
 require('../js/online-config.js');
 require('../js/online.js');
+// keep the smoke run deterministic: exercise the local-only path even when the deployed config has an endpoint
+globalThis.QOnlineConfig = { enabled: true, provider: 'jsonstorage', url: '', key: '' };
 require('../js/state.js');
 require('../js/art.js');
 require('../js/audio.js');
