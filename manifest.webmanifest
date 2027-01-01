@@ -1,0 +1,27 @@
+{
+  "name": "قفزة — لعبة القفز اللانهائية",
+  "short_name": "قفزة",
+  "description": "لعبة قفز لا نهائية عربية: اقفز، اجمع العملات، تجنّب العقبات، وتحدَّ أفضل رقم لك. مجانية وتعمل دون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#110d24",
+  "theme_color": "#2a1a6b",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "العب الآن",
+      "short_name": "العب",
+      "url": "./?play=1",
+      "icons": [{ "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+    }
+  ]
+}

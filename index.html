@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2a1a6b">
+  <meta name="description" content="قفزة — لعبة قفز لا نهائية عربية: اقفز، اجمع العملات، تجنّب العقبات، وتحدَّ أفضل رقم لك. مجانية وتعمل دون إنترنت.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="قفزة">
+  <title>قفزة — لعبة القفز اللانهائية</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="ساحة اللعب" role="img"></canvas>
+
+  <div id="hud" class="hud hidden" aria-live="off">
+    <div class="hud-col">
+      <div class="hud-score" id="hud-score">0</div>
+      <div class="hud-best">الأفضل <b id="hud-best">0</b></div>
+      <div class="goal hidden" id="goal-wrap">
+        <div class="goal-bar"><i id="goal-fill"></i></div>
+        <div class="goal-text" id="goal-text">الهدف</div>
+      </div>
+    </div>
+    <div class="hud-col hud-left">
+      <div class="coin-pill">🪙 <b id="hud-coins">0</b></div>
+      <button class="icon-btn" id="btn-pause" data-action="pause" aria-label="إيقاف مؤقت">⏸</button>
+    </div>
+  </div>
+  <div id="tap-hint" class="tap-hint hidden">اضغط للقفز!</div>
+
+  <div id="screens">
+    <section class="screen active" id="screen-home" data-screen="home" aria-label="القائمة الرئيسية">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">●</span> قفزة</div>
+        <button class="icon-btn" data-action="open-settings" aria-label="الإعدادات">⚙️</button>
+      </header>
+      <div class="home-hero">
+        <div class="logo">قَفْزَة</div>
+        <p class="tagline">اقفز، اجمع، ولا تتوقف</p>
+        <div class="stat-row">
+          <div class="stat"><b id="home-coins">0</b><span>🪙 عملة</span></div>
+          <div class="stat"><b id="home-best">0</b><span>🏆 الأفضل</span></div>
+          <div class="stat"><b id="home-streak">0</b><span>🔥 أيام</span></div>
+        </div>
+        <button class="gift-chip hidden" id="btn-gift" data-action="gift">🎁 هدية اليوم جاهزة</button>
+      </div>
+      <div class="home-menu">
+        <button class="btn btn-primary btn-xl" id="btn-play" data-action="play-endless">▶ العب الآن</button>
+        <div class="grid-2">
+          <button class="btn btn-card" data-action="open-worlds">🗺️ العوالم<small id="home-worlds">1/10</small></button>
+          <button class="btn btn-card" data-action="open-missions">🎯 المهام<small id="home-missions">0/3</small></button>
+          <button class="btn btn-card" data-action="open-shop">🛍️ المتجر<small id="home-shop">—</small></button>
+          <button class="btn btn-card" data-action="open-ranks">🏆 الترتيب<small id="home-ranks">—</small></button>
+        </div>
+      </div>
+      <div class="home-foot"><span id="home-rank-hint">العب لتدخل ترتيب اليوم</span></div>
+    </section>
+
+    <section class="screen" id="screen-worlds" data-screen="worlds" aria-label="العوالم">
+      <header class="topbar">
+        <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
+        <h2 class="screen-title">العوالم</h2>
+        <div class="coin-pill">🪙 <b data-bind="coins">0</b></div>
+      </header>
+      <p class="screen-sub">عشرة عوالم، كل عالم هدفه أقصر وأسرع. أكمل الهدف لتفتح التالي.</p>
+      <div id="worlds-grid" class="worlds-grid"></div>
+    </section>
+
+    <section class="screen" id="screen-missions" data-screen="missions" aria-label="المهام">
+      <header class="topbar">
+        <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
+        <h2 class="screen-title">مهام اليوم</h2>
+        <div class="coin-pill">🪙 <b data-bind="coins">0</b></div>
+      </header>
+      <div id="streak-card" class="streak-card"></div>
+      <div id="missions-list" class="missions-list"></div>
+      <p class="screen-sub center">تتجدد المهام كل يوم عند منتصف الليل</p>
+    </section>
+
+    <section class="screen" id="screen-shop" data-screen="shop" aria-label="المتجر">
+      <header class="topbar">
+        <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
+        <h2 class="screen-title">المتجر</h2>
+        <div class="coin-pill">🪙 <b data-bind="coins">0</b></div>
+      </header>
+      <div id="shop-tabs" class="tabs" role="tablist">
+        <button class="tab active" data-action="shop-tab" data-tab="chars" role="tab">الشخصيات</button>
+        <button class="tab" data-action="shop-tab" data-tab="themes" role="tab">الثيمات</button>
+        <button class="tab" data-action="shop-tab" data-tab="trails" role="tab">الآثار</button>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </section>
+
+    <section class="screen" id="screen-ranks" data-screen="ranks" aria-label="الترتيب">
+      <header class="topbar">
+        <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
+        <h2 class="screen-title">الترتيب</h2>
+        <div class="coin-pill">🪙 <b data-bind="coins">0</b></div>
+      </header>
+      <div id="ranks-hint" class="rank-hint"></div>
+      <h3 class="section-title">ترتيب اليوم</h3>
+      <div id="ranks-list" class="ranks-list"></div>
+      <h3 class="section-title">أفضل نتائجك</h3>
+      <div id="alltime-list" class="ranks-list"></div>
+    </section>
+
+    <section class="screen" id="screen-settings" data-screen="settings" aria-label="الإعدادات">
+      <header class="topbar">
+        <button class="icon-btn" data-action="go-home" aria-label="رجوع">→</button>
+        <h2 class="screen-title">الإعدادات</h2>
+        <span class="version">v1.0.0</span>
+      </header>
+      <div class="settings-list">
+        <div class="setting-row">
+          <span>🔊 الأصوات</span>
+          <button class="toggle" id="toggle-sound" data-action="toggle-sound" aria-label="تشغيل الأصوات">—</button>
+        </div>
+        <div class="setting-row">
+          <span>📳 الاهتزاز</span>
+          <button class="toggle" id="toggle-haptics" data-action="toggle-haptics" aria-label="تشغيل الاهتزاز">—</button>
+        </div>
+        <div class="setting-block">
+          <span>🎨 المظهر</span>
+          <div class="seg" id="theme-seg">
+            <button class="seg-btn" data-action="set-theme" data-theme="auto">تلقائي</button>
+            <button class="seg-btn" data-action="set-theme" data-theme="light">فاتح</button>
+            <button class="seg-btn" data-action="set-theme" data-theme="dark">داكن</button>
+          </div>
+        </div>
+        <button class="btn btn-ghost" data-action="open-howto">❓ كيف تلعب</button>
+        <button class="btn btn-danger" data-action="reset-save">🗑️ مسح كل التقدم</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal-root" class="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/state.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/share.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
