@@ -48,6 +48,20 @@ jobs:
             fi
           fi
 
+      - name: Ensure shared leaderboard bin (one-time, free, no signup)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          node scripts/online-provision.js || echo "leaderboard provisioning skipped (deploy continues)"
+          if ! git diff --quiet -- js/online-config.js; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add js/online-config.js
+            git commit -m "Provision shared leaderboard bin"
+            git push
+          fi
+
       - name: Stage static site
         run: |
           set -e
