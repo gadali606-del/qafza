@@ -139,7 +139,7 @@
     THEMES: [
       { id: 'auto', name: 'تلقائي', cost: 0, desc: 'يتغير مع تقدمك في الجولة', decor: null, palette: null },
       {
-        id: 'ghorub', name: 'غروب', cost: 200, desc: 'سماС دافئة وغيوم وردية', decor: 'clouds',
+        id: 'ghorub', name: 'غروب', cost: 200, desc: 'سماء دافئة وغيوم وردية', decor: 'clouds',
         palette: { sky: ['#ff7e5f', '#feb47b'], sun: '#fff1b8', ground: '#6b3e5b', groundTop: '#8a5677', groundLine: '#4d2a42', hill1: '#a44a73', hill2: '#d06f8b', obs: '#40233a', obsDark: '#2a1427', accent: '#ffd166', night: false }
       },
       {
@@ -183,7 +183,7 @@
       { id: 'bestRun', text: 'سجّل {goal} نقطة في جولة واحدة', goals: [150, 250, 350], rewards: [50, 60] },
       { id: 'seconds', text: 'العب {goal} ثانية اليوم', goals: [60, 90, 120], rewards: [30, 40] },
       { id: 'coinsRun', text: 'اجمع {goal} عملة في جولة واحدة', goals: [8, 12, 16], rewards: [40, 50] },
-      { id: 'bests', text: 'جسّن رقمك القياسي {goal} مرة', goals: [1, 2], rewards: [60, 70] }
+      { id: 'bests', text: 'حسّن رقمك القياسي {goal} مرة', goals: [1, 2], rewards: [60, 70] }
     ],
 
     RIVAL_NAMES: [
