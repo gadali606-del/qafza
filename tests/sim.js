@@ -8,6 +8,7 @@ const STEP = 1 / 120;
 let passed = 0, failed = 0;
 function ok(cond, msg) { if (cond) passed++; else { failed++; console.error('  ✗ ' + msg); } }
 function section(n) { console.log('\n# ' + n); }
+function eqApprox(a, b, msg) { ok(Math.abs(a - b) < 1e-6, msg + ' (got ' + a + ')'); }
 
 function jumpWindow(h) {
   const disc = T.JUMP_V * T.JUMP_V - 2 * T.GRAVITY * h;
@@ -152,12 +153,55 @@ section('difficulty curve & spawner sanity');
   ok(run.coinsArr.length < 60, 'coin list stays bounded');
 }
 
+section('new worlds 11-12 reachable by autopilot');
+{
+  for (const wi of [10, 11]) {
+    const run = Logic.createRun({ mode: 'world', worldIdx: wi, seed: 31 + wi, viewW: 360, viewH: 640 });
+    const input = { pressed: false };
+    let steps = 0;
+    while (!run.ended && !run.goalReached && steps < 120 * 150) {
+      input.pressed = autopilot(run);
+      Logic.step(run, STEP, input);
+      Logic.drainEvents(run);
+      steps++;
+    }
+    console.log('  world ' + wi + ' (' + C.WORLDS[wi].name + ', goal ' + C.WORLDS[wi].goal + '): reached in ' + run.t.toFixed(1) + 's, score ' + run.score);
+    ok(run.goalReached, 'world ' + (wi + 1) + ' goal reachable with autopilot');
+    ok(run.score >= C.WORLDS[wi].goal, 'world ' + (wi + 1) + ' score passes goal');
+    ok(!run.dead, 'autopilot survives world ' + (wi + 1));
+  }
+}
+
+section('timed mode (60s score attack)');
+{
+  for (const seed of [3, 42]) {
+    const run = Logic.createRun({ mode: 'timed', seed, viewW: 360, viewH: 640 });
+    const input = { pressed: false };
+    let steps = 0, timeups = 0;
+    while (!run.ended && steps < 120 * 90) {
+      input.pressed = autopilot(run);
+      Logic.step(run, STEP, input);
+      for (const e of Logic.drainEvents(run)) if (e.type === 'timeup') timeups++;
+      if (steps % 600 === 0) checkInvariants(run, 'timed ' + seed);
+      steps++;
+    }
+    console.log('  timed seed ' + seed + ': ended at ' + run.t.toFixed(2) + 's, score ' + run.score + ', coins ' + run.coins + ', timeUp ' + run.timeUp);
+    ok(run.ended, 'timed run ends');
+    ok(run.timeUp && !run.dead, 'timed run ends by clock, not death');
+    ok(Math.abs(run.t - 60) < 0.03, 'timed run lasts 60s');
+    eqApprox(run.timeLeft, 0, 'timeLeft is 0');
+    ok(timeups === 1, 'one timeup event');
+    ok(run.score > 1500, 'timed score healthy (got ' + run.score + ')');
+    checkInvariants(run, 'timed final ' + seed);
+  }
+}
+
 section('fuzz: random inputs, invariants hold');
 {
   let deaths = 0, runs = 0;
   const rng = (function () { let a = 77; return function () { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
   for (let i = 0; i < 40; i++) {
-    const run = Logic.createRun({ mode: i % 3 === 0 ? 'world' : 'endless', worldIdx: i % 10, seed: 1000 + i, viewW: 320 + (i % 3) * 40, viewH: 560 + (i % 4) * 60 });
+    const run = Logic.createRun({ mode: i % 3 === 0 ? 'world' : 'endless', worldIdx: i % C.WORLDS.length, seed: 1000 + i, viewW: 320 + (i % 3) * 40, viewH: 560 + (i % 4) * 60 });
     const input = { pressed: false };
     let steps = 0;
     while (!run.ended && steps < 2400) {
